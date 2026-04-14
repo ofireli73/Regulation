@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>אילן יוחסין - משפחת אליאס</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      min-height: 100vh;
+      color: #e0e0e0;
+      direction: rtl;
+    }
+
+    header {
+      text-align: center;
+      padding: 40px 20px 20px;
+    }
+
+    header h1 {
+      font-size: 2.6rem;
+      color: #f0c040;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+      letter-spacing: 2px;
+    }
+
+    header p {
+      margin-top: 8px;
+      font-size: 1.1rem;
+      color: #a0b4cc;
+    }
+
+    .tree-container {
+      overflow-x: auto;
+      padding: 20px 40px 60px;
+    }
+
+    .tree {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      min-width: 900px;
+    }
+
+    /* ─── Generation rows ─── */
+    .generation {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 30px;
+      position: relative;
+      width: 100%;
+    }
+
+    .gen-label {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.75rem;
+      color: #5a7a9a;
+      white-space: nowrap;
+      writing-mode: vertical-rl;
+    }
+
+    /* ─── Connector SVG rows ─── */
+    .connectors {
+      width: 100%;
+      height: 60px;
+      overflow: visible;
+    }
+
+    /* ─── Person card ─── */
+    .person {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .person:hover {
+      transform: translateY(-4px);
+    }
+
+    .person:hover .card {
+      box-shadow: 0 8px 28px rgba(240, 192, 64, 0.4);
+      border-color: #f0c040;
+    }
+
+    .card {
+      background: linear-gradient(145deg, #1e3a5f, #162d4a);
+      border: 2px solid #2d5a8e;
+      border-radius: 14px;
+      padding: 14px 18px;
+      text-align: center;
+      width: 140px;
+      transition: all 0.3s;
+      position: relative;
+    }
+
+    .card.patriarch { border-color: #f0c040; background: linear-gradient(145deg, #3a2800, #2a1e00); }
+    .card.matriarch { border-color: #e07090; background: linear-gradient(145deg, #3a1828, #2a1018); }
+    .card.child     { border-color: #4a90d9; }
+    .card.child-in-law { border-color: #5a8a6a; background: linear-gradient(145deg, #1a3028, #102018); }
+    .card.grandchild { border-color: #8a6ad9; background: linear-gradient(145deg, #1e1838, #120e28); width: 120px; padding: 10px 12px; }
+
+    .avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      margin: 0 auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: #fff;
+    }
+
+    .patriarch .avatar { background: radial-gradient(circle, #c09020, #8a6010); }
+    .matriarch .avatar { background: radial-gradient(circle, #c05070, #903050); }
+    .child     .avatar { background: radial-gradient(circle, #3a7abf, #1a4a8a); }
+    .child-in-law .avatar { background: radial-gradient(circle, #4a8a5a, #2a5a3a); }
+    .grandchild .avatar { width: 42px; height: 42px; font-size: 1.1rem; background: radial-gradient(circle, #7a5abf, #4a2a8a); }
+
+    .card .name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #e8eaf0;
+      line-height: 1.3;
+    }
+
+    .grandchild .name { font-size: 0.82rem; }
+
+    .card .birth-year {
+      font-size: 0.72rem;
+      color: #7a9ab8;
+      margin-top: 4px;
+    }
+
+    .card .role {
+      font-size: 0.68rem;
+      color: #a0b4cc;
+      margin-top: 2px;
+    }
+
+    /* ─── Couple bracket ─── */
+    .couple {
+      display: flex;
+      align-items: center;
+      gap: 0;
+    }
+
+    .couple-connector {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 4px;
+    }
+
+    .heart {
+      font-size: 1.2rem;
+      color: #e07090;
+      animation: heartbeat 1.8s ease-in-out infinite;
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      50%       { transform: scale(1.2); }
+    }
+
+    .marriage-year {
+      font-size: 0.65rem;
+      color: #7a9ab8;
+      white-space: nowrap;
+    }
+
+    /* ─── Horizontal line under generation ─── */
+    .h-line {
+      height: 2px;
+      background: linear-gradient(to left, transparent, #2d5a8e, transparent);
+      width: 100%;
+      margin: 0;
+    }
+
+    /* ─── Tooltip on hover ─── */
+    .tooltip {
+      display: none;
+      position: absolute;
+      bottom: calc(100% + 10px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0a1628;
+      border: 1px solid #2d5a8e;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.8rem;
+      color: #c0d4e8;
+      white-space: nowrap;
+      z-index: 100;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+      min-width: 180px;
+      text-align: right;
+    }
+
+    .person:hover .tooltip { display: block; }
+
+    .tooltip::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 6px solid transparent;
+      border-top-color: #2d5a8e;
+    }
+
+    .tooltip-row { margin: 3px 0; }
+    .tooltip-row span { color: #f0c040; }
+
+    /* ─── Legend ─── */
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin: 10px auto 30px;
+      max-width: 700px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: #a0b4cc;
+    }
+
+    .legend-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+    }
+
+    /* ─── Vertical branch connectors ─── */
+    .branch-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .v-line {
+      width: 2px;
+      background: #2d5a8e;
+    }
+
+    /* ─── Families section ─── */
+    .families-row {
+      display: flex;
+      justify-content: center;
+      gap: 60px;
+      width: 100%;
+    }
+
+    .family-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .children-row {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      position: relative;
+    }
+
+    /* horizontal top bar connecting siblings */
+    .sibling-bar {
+      height: 2px;
+      background: #2d5a8e;
+      position: absolute;
+      top: 0;
+    }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: #3a5a7a;
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>&#x1F333; אילן יוחסין — משפחת אליאס</h1>
+  <p>מפת קשרי המשפחה לאורך הדורות</p>
+</header>
+
+<div class="legend">
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#c09020;"></div>
+    <span>אב / סב</span>
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#c05070;"></div>
+    <span>אם / סבתא</span>
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#3a7abf;"></div>
+    <span>ילדים</span>
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#4a8a5a;"></div>
+    <span>בני / בנות זוג</span>
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#7a5abf;"></div>
+    <span>נכדים</span>
+  </div>
+</div>
+
+<div class="tree-container">
+  <div class="tree">
+
+    <!-- ════════════════ GENERATION 1 — Grandparents ════════════════ -->
+    <div class="generation">
+      <div class="couple">
+        <!-- Grandfather -->
+        <div class="person">
+          <div class="card patriarch">
+            <div class="tooltip">
+              <div class="tooltip-row"><span>שם מלא:</span> אברהם אליאס</div>
+              <div class="tooltip-row"><span>נולד:</span> 1935, אלג'יר</div>
+              <div class="tooltip-row"><span>עלה לישראל:</span> 1956</div>
+              <div class="tooltip-row"><span>מקצוע:</span> סוחר בדים</div>
+              <div class="tooltip-row"><span>נפטר:</span> 2010</div>
+            </div>
+            <div class="avatar">א׳</div>
+            <div class="name">אברהם אליאס</div>
+            <div class="birth-year">1935 – 2010</div>
+            <div class="role">סב</div>
+          </div>
+        </div>
+
+        <!-- Heart connector -->
+        <div class="couple-connector">
+          <div class="heart">&#x2665;</div>
+          <div class="marriage-year">נישאו 1957</div>
+        </div>
+
+        <!-- Grandmother -->
+        <div class="person">
+          <div class="card matriarch">
+            <div class="tooltip">
+              <div class="tooltip-row"><span>שם מלא:</span> רחל אליאס (לבית לוי)</div>
+              <div class="tooltip-row"><span>נולדה:</span> 1938, קזבלנקה</div>
+              <div class="tooltip-row"><span>עלתה לישראל:</span> 1956</div>
+              <div class="tooltip-row"><span>מקצוע:</span> גננת</div>
+            </div>
+            <div class="avatar">ר׳</div>
+            <div class="name">רחל אליאס</div>
+            <div class="birth-year">1938 –</div>
+            <div class="role">סבתא</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- V-line from Gen1 down -->
+    <div style="height:50px; width:2px; background:#2d5a8e; margin: 0 auto;"></div>
+
+    <!-- ════════════════ GENERATION 2 — Children (3 family units) ════════════════ -->
+    <div class="families-row">
+
+      <!-- Family 1: יוסף -->
+      <div class="family-unit">
+        <div class="couple">
+          <div class="person">
+            <div class="card child">
+              <div class="tooltip">
+                <div class="tooltip-row"><span>שם מלא:</span> יוסף אליאס</div>
+                <div class="tooltip-row"><span>נולד:</span> 1960, חיפה</div>
+                <div class="tooltip-row"><span>מקצוע:</span> מהנדס אזרחי</div>
+                <div class="tooltip-row"><span>מגורים:</span> הרצליה</div>
+              </div>
+              <div class="avatar">י׳</div>
+              <div class="name">יוסף אליאס</div>
+              <div class="birth-year">נ׳ 1960</div>
+              <div class="role">בן בכור</div>
+            </div>
+          </div>
+          <div class="couple-connector">
+            <div class="heart" style="font-size:1rem;">&#x2665;</div>
+            <div class="marriage-year">1984</div>
+          </div>
+          <div class="person">
+            <div class="card child-in-law">
+              <div class="tooltip">
+                <div class="tooltip-row"><span>שם מלא:</span> מרים אליאס (לבית כץ)</div>
+                <div class="tooltip-row"><span>נולדה:</span> 1963, תל אביב</div>
+                <div class="tooltip-row"><span>מקצוע:</span> רופאה</div>
+              </div>
+              <div class="avatar">מ׳</div>
+              <div class="name">מרים (כץ)</div>
+              <div class="birth-year">נ׳ 1963</div>
+              <div class="role">כלה</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- V-line to grandchildren -->
+        <div style="height:40px; width:2px; background:#2d5a8e; margin:0 auto;"></div>
+
+        <!-- Grandchildren row for יוסף -->
+        <div class="children-row">
+          <div class="person">
+            <div class="card grandchild">
+              <div class="tooltip">
+                <div class="tooltip-row"><span>נולד:</span> 1986</div>
+                <div class="tooltip-row"><span>מקצוע:</span> אדריכל</div>
+                <div class="tooltip-row"><span>מגורים:</span> תל אביב</div>
+              </div>
+              <div class="avatar">א׳</div>
+              <div class="name">איתן אליאס</div>
+              <div class="birth-year">נ׳ 1986</div>
+            </div>
+          </div>
+          <div class="person">
+            <div class="card grandchild">
+              <div class="tooltip">
+                <div class="tooltip-row"><span>נולדה:</span> 1989</div>
+                <div class="tooltip-row"><span>מקצוע:</span> עורכת דין</div>
+                <div class="tooltip-row"><span>מגורים:</span> רמת גן</div>
+              </div>
+              <div class="avatar">נ׳</div>
+              <div class="name">נועה אליאס</div>
+              <div class="birth-year">נ׳ 1989</div>
+            </div>
+          </div>
+          <div class="person">
+            <div class="card grandchild">
+              <div class="tooltip">
+                <div class="tooltip-row"><span>נולדה:</span> 1993</div>
+                <div class="tooltip-row"><span>מקצוע:</span> מעצבת גרפית</div>
+                <div class="tooltip-row"><span>מגורים:</span> ירושלים</div>
+              </div>
+              <div class="avatar">ת׳</div>
+              <div class="name">תמר אליאס</div>
+              <div class="birth-year">נ׳ 1993</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Family 2: דוד -->
+      <div class="family-unit">
+        <div class="couple">
+          <div class="person">
+            <div class="card child">
+              <div class="tooltip">
+                <div class="tooltip-row"><span>שם מלא:</span> דוד אליאס</div>
+                <div class="tooltip-row"><span>נולד:</span> 1963, חיפה</div>
+                <div class="tooltip-row"><span>מקצוע:</span> יזם הייטק</div>
+                <div class="tooltip-row"><span>מגורים:</span> רעננה</div>
+              </div>
+              <div class="avatar">ד׳</div>
+              <div class="name">דוד אליאס</div>
+              <div class="birth-year">נ׳ 1963</div>
+              <div class="role">בן שני</div>
+            </div>
+          </div>
+          <div class="couple-connector">
+            <div class="heart" style="font-size:1rem;">&#x2665;</div>
+            <div class="marriage-year">1988</div>
+          </div>
+          <div class="person">
+            <div class="card child-in-law">
+              <div class="tooltip">
+                <div class="tooltip-row"><span>שם מלא:</span> שרה אליאס (לבית אביב)</div>
+                <div class="tooltip-row"><span>נולדה:</span> 1965, באר שבע</div>
+                <div class="tooltip-row"><span>מקצוע:</span> מורה לספרות</div>
+              </div>
+              <div class="avatar">ש׳</div>
+              <div class="name">שרה (אביב)</div>
+              <div class="birth-year">נ׳ 1965</div>
+              <div class="role">כלה</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="height:40px; width:2px; background:#2d5a8e; margin:0 auto;"></div>
+
+        <!-- Grandchildren row for דוד -->
+        <div class="children-row">
+          <div class="person">
+            <div class="card grandchild">
+              <div class="tooltip">
+                <div class="tooltip-row"><span>נולד:</span> 1990</div>
+                <div class="tooltip-row"><span>מקצוע:</span> מפתח תוכנה</div>
+                <div class="tooltip-row"><span>מגורים:</span> תל אביב</div>
+              </div>
+              <div class="avatar">א׳</div>
+              <div class="name">אלי אליאס</div>
+              <div class="birth-year">נ׳ 1990</div>
+            </div>
+          </div>
+          <div class="person">
+            <div class="card grandchild">
+              <div class="tooltip">
+                <div class="tooltip-row"><span>נולדה:</span> 1994</div>
+                <div class="tooltip-row"><span>מקצוע:</span> רקדנית ומנהלת</div>
+                <div class="tooltip-row"><span>מגורים:</span> חיפה</div>
+              </div>
+              <div class="avatar">ל׳</div>
+              <div class="name">ליאת אליאס</div>
+              <div class="birth-year">נ׳ 1994</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Family 3: רבקה -->
+      <div class="family-unit">
+        <div class="couple">
+          <div class="person">
+            <div class="card child">
+              <div class="tooltip">
+                <div class="tooltip-row"><span>שם מלא:</span> רבקה כהן (לבית אליאס)</div>
+                <div class="tooltip-row"><span>נולדה:</span> 1967, חיפה</div>
+                <div class="tooltip-row"><span>מקצוע:</span> פסיכולוגית</div>
+                <div class="tooltip-row"><span>מגורים:</span> ירושלים</div>
+              </div>
+              <div class="avatar">ר׳</div>
+              <div class="name">רבקה אליאס</div>
+              <div class="birth-year">נ׳ 1967</div>
+              <div class="role">בת</div>
+            </div>
+          </div>
+          <div class="couple-connector">
+            <div class="heart" style="font-size:1rem;">&#x2665;</div>
+            <div class="marriage-year">1991</div>
+          </div>
+          <div class="person">
+            <div class="card child-in-law">
+              <div class="tooltip">
+                <div class="tooltip-row"><span>שם מלא:</span> משה כהן</div>
+                <div class="tooltip-row"><span>נולד:</span> 1964, ירושלים</div>
+                <div class="tooltip-row"><span>מקצוע:</span> רב שכונה</div>
+              </div>
+              <div class="avatar">מ׳</div>
+              <div class="name">משה כהן</div>
+              <div class="birth-year">נ׳ 1964</div>
+              <div class="role">חתן</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="height:40px; width:2px; background:#2d5a8e; margin:0 auto;"></div>
+
+        <!-- Grandchildren row for רבקה -->
+        <div class="children-row">
+          <div class="person">
+            <div class="card grandchild">
+              <div class="tooltip">
+                <div class="tooltip-row"><span>נולדה:</span> 1992</div>
+                <div class="tooltip-row"><span>מקצוע:</span> רופאת שיניים</div>
+                <div class="tooltip-row"><span>מגורים:</span> ירושלים</div>
+              </div>
+              <div class="avatar">י׳</div>
+              <div class="name">יעל כהן</div>
+              <div class="birth-year">נ׳ 1992</div>
+            </div>
+          </div>
+          <div class="person">
+            <div class="card grandchild">
+              <div class="tooltip">
+                <div class="tooltip-row"><span>נולד:</span> 1996</div>
+                <div class="tooltip-row"><span>מקצוע:</span> סטודנט להנדסה</div>
+                <div class="tooltip-row"><span>מגורים:</span> חיפה</div>
+              </div>
+              <div class="avatar">ע׳</div>
+              <div class="name">עמית כהן</div>
+              <div class="birth-year">נ׳ 1996</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end families-row -->
+
+  </div><!-- end tree -->
+</div><!-- end tree-container -->
+
+<footer>
+  <p>&#x1F4C5; עודכן: אפריל 2026 &nbsp;|&nbsp; משפחת אליאס — שלושה דורות</p>
+</footer>
+
+</body>
+</html>
