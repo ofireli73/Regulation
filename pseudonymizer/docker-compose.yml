@@ -1,0 +1,74 @@
+version: "3.9"
+
+secrets:
+  pseudo_key:
+    # On QNAP: store key file in an encrypted shared folder
+    # Generate once with: python -c "from src.pseudonymizer import generate_key; print(generate_key())"
+    file: ./secrets/pseudo_key.txt
+
+services:
+  pseudonymizer:
+    build: .
+    restart: unless-stopped
+    read_only: true                  # GDPR: immutable container filesystem
+    security_opt:
+      - no-new-privileges:true
+    secrets:
+      - pseudo_key
+
+    environment:
+      MAPPING_PATH: /mapping/table.enc
+      AUDIT_LOG_PATH: /logs/audit.jsonl
+
+    volumes:
+      # Volume 1 – encrypted mapping table
+      # On QNAP: map to an encrypted shared folder (Container Station → Volumes)
+      # e.g. /share/CACHEDEV1_DATA/pseudo_mapping
+      - pseudo_mapping:/mapping
+
+      # Volume 2 – audit logs (GDPR Art. 30 – retain min. 3 years)
+      - pseudo_logs:/logs
+
+      # tmpfs for Python cache (needed because filesystem is read-only)
+      - type: tmpfs
+        target: /tmp
+
+    ports:
+      # Bind to localhost only – never expose to internet
+      # On QNAP: set host IP to NAS internal IP
+      - "127.0.0.1:8000:8000"
+
+    networks:
+      - pseudo_internal
+
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+networks:
+  pseudo_internal:
+    driver: bridge
+    internal: true   # no outbound internet access
+
+volumes:
+  pseudo_mapping:
+    driver: local
+    driver_opts:
+      type: none
+      device: /share/CACHEDEV1_DATA/pseudo_mapping   # ← QNAP encrypted folder path
+      o: bind
+
+  pseudo_logs:
+    driver: local
+    driver_opts:
+      type: none
+      device: /share/CACHEDEV1_DATA/pseudo_logs      # ← QNAP path
+      o: bind
